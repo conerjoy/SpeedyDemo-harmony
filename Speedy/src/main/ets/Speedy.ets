@@ -90,10 +90,12 @@ export function request<T extends BaseResponse<object> = BaseResponse<object>>(r
 export function requestCore<T extends BaseResponse<object> = BaseResponse<object>>(url: string, requestMethod: http.RequestMethod,
   data: object, header: object = new Object()): ResponseHandler<T> {
   return new ResponseHandler<T>(async (onSuccess, onFail, onError, onComplete) => {
+    let httpRequest: http.HttpRequest | undefined = undefined
     try {
       let requestHeader: Record<string, Object> = await Speedy.buildHeader?.(url, header, data) ?? {}
       let allHeader = assign(requestHeader, header)
-      http.createHttp().request(url, {
+      httpRequest = http.createHttp()
+      await httpRequest.request(url, {
         method: requestMethod,
         header: allHeader,
         extraData: data,
@@ -128,6 +130,8 @@ export function requestCore<T extends BaseResponse<object> = BaseResponse<object
       hilog.info(0, "Net", "网络请求异常:执行出错\n" + JSON.stringify(err))
       onError(err)
       onComplete()
+    } finally {
+      httpRequest?.destroy()
     }
   })
 }
